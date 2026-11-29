@@ -34,7 +34,7 @@ npm install
 3. Jika PostgreSQL eksternal belum terpasang di mesin lokal, jalankan server PostgreSQL lokal berbasis PGlite pada terminal terpisah:
 
 ```bash
-npm run db:local-pg
+npm run db:local   # atau: npm run db:local-pg
 ```
 
 4. Generate Prisma Client, jalankan migrasi, dan isi data awal non-fiktif (role, permission, kategori berita, serta profil kanonis sesuai `docs/CONTENT.md`):
