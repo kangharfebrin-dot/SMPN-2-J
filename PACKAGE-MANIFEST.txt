@@ -1,0 +1,13 @@
+.agent/rules/coding-style.md
+.agent/rules/privacy-content.md
+.agent/rules/ui-ux.md
+.agent/workflows/add-news.md
+.agent/workflows/add-page.md
+.agent/workflows/deploy.md
+AGENTS.md
+README.md
+docs/ARCHITECTURE.md
+docs/CONTENT.md
+docs/DESIGN.md
+docs/IMPLEMENTATION-PLAN.md
+docs/PRD.md
