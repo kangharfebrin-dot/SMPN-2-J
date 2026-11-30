@@ -9,7 +9,7 @@ import { getPublishedNewsBySlug } from "@/server/services/news-service";
 import { buildArticleJsonLd, buildPageMetadata } from "@/lib/seo/metadata";
 import { formatDateId } from "@/lib/utils/date";
 import { recordPageView } from "@/lib/analytics/page-views";
-import { prisma } from "@/lib/db/prisma";
+import { incrementNewsViewCount } from "@/server/services/public-content.service";
 import { getEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -63,9 +63,7 @@ export default async function BeritaDetailPage({
       entityType: "news",
       entitySlug: article.slug,
     }),
-    prisma.news
-      .update({ where: { id: article.id }, data: { viewCount: { increment: 1 } } })
-      .catch(() => undefined),
+    incrementNewsViewCount(article.id),
   ]);
 
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
@@ -132,8 +130,8 @@ export default async function BeritaDetailPage({
             <img
               src={coverUrl}
               alt={article.coverMedia.altText}
-              className="max-h-[480px] w-full object-cover"
-            />
+              className="max-h-120 w-full object-cover"
+            />+
             {article.coverMedia.caption && (
               <figcaption className="border-t border-border bg-surface px-4 py-2.5 text-xs text-ink-muted">
                 {article.coverMedia.caption}

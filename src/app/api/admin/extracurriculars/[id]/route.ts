@@ -1,8 +1,10 @@
-import { prisma } from "@/lib/db/prisma";
 import { guardAdminMutation } from "@/lib/http/api-guards";
-import { errorResponse, handleApiError, okResponse } from "@/lib/http/responses";
+import { handleApiError, okResponse } from "@/lib/http/responses";
 import { ExtracurricularPayloadSchema } from "@/lib/validation/schemas";
-import { recordAuditLog } from "@/lib/audit/audit-log";
+import {
+  deleteAdminExtracurricular,
+  updateAdminExtracurricular,
+} from "@/server/services/admin-school-entities.service";
 
 export async function PATCH(
   request: Request,
@@ -13,29 +15,8 @@ export async function PATCH(
     if (!guard.ok) return guard.response;
 
     const { id } = await context.params;
-    const existing = await prisma.extracurricular.findUnique({ where: { id } });
-    if (!existing) return errorResponse("Ekstrakurikuler tidak ditemukan.", 404);
-
     const parsed = ExtracurricularPayloadSchema.partial().parse(await request.json());
-    const updated = await prisma.extracurricular.update({
-      where: { id },
-      data: {
-        ...parsed,
-        ...(parsed.status === "published" && !existing.publishedAt
-          ? { publishedAt: new Date(), approvedById: guard.session.user.id }
-          : {}),
-      },
-    });
-
-    await recordAuditLog({
-      actorId: guard.session.user.id,
-      actorEmail: guard.session.user.email,
-      action: "extracurricular.updated",
-      entityType: "extracurricular",
-      entityId: id,
-      summary: `Memperbarui ekstrakurikuler "${updated.name}".`,
-    });
-
+    const updated = await updateAdminExtracurricular(id, parsed, guard.session);
     return okResponse(updated);
   } catch (err) {
     return handleApiError(err, "admin.extracurriculars.update");
@@ -51,21 +32,8 @@ export async function DELETE(
     if (!guard.ok) return guard.response;
 
     const { id } = await context.params;
-    const existing = await prisma.extracurricular.findUnique({ where: { id } });
-    if (!existing) return errorResponse("Ekstrakurikuler tidak ditemukan.", 404);
-
-    await prisma.extracurricular.delete({ where: { id } });
-
-    await recordAuditLog({
-      actorId: guard.session.user.id,
-      actorEmail: guard.session.user.email,
-      action: "extracurricular.deleted",
-      entityType: "extracurricular",
-      entityId: id,
-      summary: `Menghapus ekstrakurikuler "${existing.name}".`,
-    });
-
-    return okResponse({ deleted: true });
+    const result = await deleteAdminExtracurricular(id, guard.session);
+    return okResponse(result);
   } catch (err) {
     return handleApiError(err, "admin.extracurriculars.delete");
   }

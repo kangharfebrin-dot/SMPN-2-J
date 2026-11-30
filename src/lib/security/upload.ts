@@ -151,3 +151,12 @@ export function sanitizeOriginalFilename(name: string): string {
   const base = path.basename(name).replace(/[^\w.\-\s]/g, "_").trim();
   return base.slice(0, 180) || "berkas";
 }
+
+export function buildContentDisposition(
+  disposition: "inline" | "attachment",
+  originalName: string,
+): string {
+  const safeName = sanitizeOriginalFilename(originalName).replace(/["\\\r\n]/g, "_");
+  const encoded = encodeURIComponent(safeName);
+  return `${disposition}; filename="${safeName}"; filename*=UTF-8''${encoded}`;
+}

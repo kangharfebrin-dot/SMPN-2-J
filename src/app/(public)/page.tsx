@@ -25,7 +25,7 @@ import {
   EventItemCard,
   NewsCard,
 } from "@/components/content/ContentCards";
-import { getHomepageData } from "@/server/services/public-data-service";
+import { getHomepageData, getPublishedPageBySlug } from "@/server/services/public-data-service";
 import {
   formatSchoolFullAddress,
   getGoogleMapsCoordinateUrl,
@@ -34,7 +34,6 @@ import {
 import { buildPageMetadata, buildSchoolJsonLd } from "@/lib/seo/metadata";
 import { recordPageView } from "@/lib/analytics/page-views";
 import { formatDateId } from "@/lib/utils/date";
-import { prisma } from "@/lib/db/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -50,10 +49,7 @@ export async function generateMetadata() {
 export default async function HomePage() {
   const [data, facilitiesPage] = await Promise.all([
     getHomepageData(),
-    prisma.page.findFirst({
-      where: { slug: "profil-fasilitas", status: "published", deletedAt: null },
-      select: { summary: true, title: true },
-    }),
+    getPublishedPageBySlug("profil-fasilitas"),
   ]);
 
   await recordPageView({ path: "/" });

@@ -13,9 +13,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { requireAdminPageSession } from "@/lib/auth/session";
-import { prisma } from "@/lib/db/prisma";
-import { getSchoolProfile } from "@/lib/content/school-service";
-import { evaluateSchoolDataReadiness } from "@/lib/content/canonical-school";
+import { getAdminDashboardOverview } from "@/server/services/admin-system.service";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
 import { Badge } from "@/components/ui/Badge";
 import { formatDateId } from "@/lib/utils/date";
@@ -29,10 +27,8 @@ export default async function AdminDashboardPage({
 }) {
   const session = await requireAdminPageSession("dashboard.view");
   const { error } = await searchParams;
-  const now = new Date();
 
-  const [
-    profile,
+  const {
     newsTotal,
     newsDraft,
     newsPending,
@@ -41,35 +37,11 @@ export default async function AdminDashboardPage({
     eventsTotal,
     albumsTotal,
     newAspirations,
-    totalPageViewsAgg,
+    totalViews,
     recentAudit,
-  ] = await Promise.all([
-    getSchoolProfile(),
-    prisma.news.count({ where: { deletedAt: null } }),
-    prisma.news.count({ where: { deletedAt: null, status: "draft" } }),
-    prisma.news.count({
-      where: { deletedAt: null, status: { in: ["submitted", "in_review"] } },
-    }),
-    prisma.announcement.count({ where: { deletedAt: null } }),
-    prisma.announcement.count({
-      where: {
-        deletedAt: null,
-        status: "published",
-        expiresAt: { lt: now },
-      },
-    }),
-    prisma.event.count(),
-    prisma.galleryAlbum.count(),
-    prisma.aspiration.count({ where: { status: "new" } }),
-    prisma.pageViewMetric.aggregate({ _sum: { views: true } }),
-    prisma.auditLog.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 8,
-    }),
-  ]);
-
-  const readiness = evaluateSchoolDataReadiness(profile);
-  const completedReadiness = readiness.filter((r) => r.completed).length;
+    readiness,
+    completedReadiness,
+  } = await getAdminDashboardOverview();
 
   const cards = [
     { label: "Total Berita", value: newsTotal, icon: Newspaper, href: "/admin/berita" },
@@ -178,7 +150,7 @@ export default async function AdminDashboardPage({
               <Eye className="h-5 w-5 text-brand-700" aria-hidden="true" />
             </div>
             <p className="mt-3 font-heading text-3xl font-bold text-brand-700">
-              {totalPageViewsAgg._sum.views ?? 0}
+              {totalViews}
             </p>
             <p className="mt-1 text-xs text-ink-muted">
               Akumulasi tampilan halaman agregat harian tanpa menyimpan IP atau

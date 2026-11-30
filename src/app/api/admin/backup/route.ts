@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
 import { guardAdminRead } from "@/lib/http/api-guards";
 import { handleApiError } from "@/lib/http/responses";
-import { recordAuditLog } from "@/lib/audit/audit-log";
+import { exportCmsBackupSnapshot } from "@/server/services/admin-system.service";
 
 /**
  * Exports sanitized non-secret CMS snapshot JSON for Super Admin review/backup.
@@ -13,66 +12,7 @@ export async function GET() {
     const guard = await guardAdminRead("backups.manage");
     if (!guard.ok) return guard.response;
 
-    const [
-      siteSettings,
-      pages,
-      newsCategories,
-      news,
-      announcements,
-      events,
-      teachers,
-      programs,
-      extracurriculars,
-      achievements,
-      galleryAlbums,
-      documents,
-      faqs,
-      ppdbInfo,
-    ] = await Promise.all([
-      prisma.siteSetting.findMany(),
-      prisma.page.findMany(),
-      prisma.newsCategory.findMany(),
-      prisma.news.findMany(),
-      prisma.announcement.findMany(),
-      prisma.event.findMany(),
-      prisma.teacherProfile.findMany(),
-      prisma.program.findMany(),
-      prisma.extracurricular.findMany(),
-      prisma.achievement.findMany(),
-      prisma.galleryAlbum.findMany({ include: { items: true } }),
-      prisma.document.findMany(),
-      prisma.faq.findMany(),
-      prisma.ppdbInfo.findMany(),
-    ]);
-
-    const snapshot = {
-      exportedAt: new Date().toISOString(),
-      schemaVersion: "1.0",
-      data: {
-        siteSettings,
-        pages,
-        newsCategories,
-        news,
-        announcements,
-        events,
-        teachers,
-        programs,
-        extracurriculars,
-        achievements,
-        galleryAlbums,
-        documents,
-        faqs,
-        ppdbInfo,
-      },
-    };
-
-    await recordAuditLog({
-      actorId: guard.session.user.id,
-      actorEmail: guard.session.user.email,
-      action: "backup.exported",
-      entityType: "system",
-      summary: "Super Admin mengunduh snapshot cadangan konten CMS.",
-    });
+    const snapshot = await exportCmsBackupSnapshot(guard.session);
 
     return new NextResponse(JSON.stringify(snapshot, null, 2), {
       status: 200,

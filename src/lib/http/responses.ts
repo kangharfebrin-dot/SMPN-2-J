@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { AppError } from "@/lib/http/errors";
 
 export function okResponse<T>(data: T, status = 200): NextResponse {
   return NextResponse.json({ ok: true, data }, { status });
@@ -21,6 +22,10 @@ export function errorResponse(
 }
 
 export function handleApiError(err: unknown, context: string): NextResponse {
+  if (err instanceof AppError) {
+    return errorResponse(err.message, err.statusCode, err.fieldErrors);
+  }
+
   if (err instanceof ZodError) {
     const fieldErrors: Record<string, string[]> = {};
     for (const issue of err.issues) {
@@ -29,6 +34,21 @@ export function handleApiError(err: unknown, context: string): NextResponse {
       fieldErrors[key].push(issue.message);
     }
     return errorResponse("Validasi data gagal. Periksa kembali isian Anda.", 400, fieldErrors);
+  }
+
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    typeof (err as { code?: unknown }).code === "string"
+  ) {
+    const prismaCode = (err as { code: string }).code;
+    if (prismaCode === "P2002") {
+      return errorResponse("Data dengan nilai unik yang sama sudah terdaftar.", 409);
+    }
+    if (prismaCode === "P2025") {
+      return errorResponse("Data yang diminta tidak ditemukan.", 404);
+    }
   }
 
   // Log concise technical context without leaking stack traces to client responses

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { prisma } from "@/lib/db/prisma";
 import { getEnv } from "@/lib/env";
+import { getDynamicSitemapData } from "@/server/services/public-content.service";
 
 export const dynamic = "force-dynamic";
 
@@ -47,19 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    const [news, albums] = await Promise.all([
-      prisma.news.findMany({
-        where: { status: "published", deletedAt: null },
-        select: { slug: true, updatedAt: true },
-        orderBy: { publishedAt: "desc" },
-        take: 200,
-      }),
-      prisma.galleryAlbum.findMany({
-        where: { status: "published", consentVerified: true },
-        select: { slug: true, updatedAt: true },
-        take: 100,
-      }),
-    ]);
+    const [news, albums] = await getDynamicSitemapData();
 
     for (const item of news) {
       entries.push({

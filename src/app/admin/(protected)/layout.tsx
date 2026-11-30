@@ -1,7 +1,7 @@
 import React from "react";
 import { requireAdminPageSession } from "@/lib/auth/session";
-import { prisma } from "@/lib/db/prisma";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { listUserNotifications } from "@/server/services/admin-system.service";
 
 export const dynamic = "force-dynamic";
 
@@ -11,12 +11,7 @@ export default async function ProtectedAdminLayout({
   children: React.ReactNode;
 }) {
   const session = await requireAdminPageSession("dashboard.view");
-
-  const notifications = await prisma.notification.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: "desc" },
-    take: 15,
-  });
+  const notifications = await listUserNotifications(session.user.id, 15);
 
   return (
     <AdminShell

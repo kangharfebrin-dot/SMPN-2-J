@@ -1,11 +1,11 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/db/prisma";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Badge } from "@/components/ui/Badge";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { formatDateId, isAnnouncementActive } from "@/lib/utils/date";
+import { getPublishedAnnouncementBySlug } from "@/server/services/public-content.service";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const item = await prisma.announcement.findFirst({
-    where: { slug, status: "published", deletedAt: null },
-  });
+  const item = await getPublishedAnnouncementBySlug(slug);
   if (!item) {
     return buildPageMetadata({
       title: "Pengumuman Tidak Ditemukan",
@@ -38,9 +36,7 @@ export default async function PengumumanDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const item = await prisma.announcement.findFirst({
-    where: { slug, status: "published", deletedAt: null },
-  });
+  const item = await getPublishedAnnouncementBySlug(slug);
   if (!item) notFound();
 
   const isActive = isAnnouncementActive(item);
